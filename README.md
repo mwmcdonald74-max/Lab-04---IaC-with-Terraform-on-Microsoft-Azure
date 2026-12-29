@@ -38,15 +38,15 @@ Lab 04: Infrastructure as Code with Terraform shifts infrastructure provisioning
 
 ## Architectural Decision Record (The "Why")
 
-ADR-01 (Cloud Shell Bash): Pre-authenticated, zero local setup; avoids PowerShell mismatches.
-ADR-02 (HCL vs. ClickOps): Repeatable, auditable code over manual portal clicks.
-ADR-03 (~> 3.0 + features {}): Blocks breaking 4.x changes; satisfies required provider schema.
-ADR-04 (Per-user RG): Isolates blast radius and prevents naming collisions.
-ADR-05 (RFC 1918 CIDRs): 10.0.0.0/16 leaves room to grow; 10.0.0.0/24 stays free for gateways/firewalls.
-ADR-06 (Standalone subnet): Avoids state conflicts when attaching NSGs or routes later.
-ADR-07 (Implicit dependencies): Attribute references order builds automatically and prevent drift.
-ADR-08 (Empty nsg-web): Tests incremental adds safely without touching the subnet.
-ADR-09 (Local state, $0 networking): Fine for a solo ephemeral lab; teams need remote locked state.
+1. ADR-01 (Cloud Shell Bash): Pre-authenticated, zero local setup; avoids PowerShell mismatches.
+2. ADR-02 (HCL vs. ClickOps): Repeatable, auditable code over manual portal clicks.
+3. ADR-03 (~> 3.0 + features {}): Blocks breaking 4.x changes; satisfies required provider schema.
+4. ADR-04 (Per-user RG): Isolates blast radius and prevents naming collisions.
+5. ADR-05 (RFC 1918 CIDRs): 10.0.0.0/16 leaves room to grow; 10.0.0.0/24 stays free for gateways/firewalls.
+6. ADR-06 (Standalone subnet): Avoids state conflicts when attaching NSGs or routes later.
+7. ADR-07 (Implicit dependencies): Attribute references order builds automatically and prevent drift.
+8. ADR-08 (Empty nsg-web): Tests incremental adds safely without touching the subnet.
+9. ADR-09 (Local state, $0 networking): Fine for a solo ephemeral lab; teams need remote locked state.
 
 ---
 
