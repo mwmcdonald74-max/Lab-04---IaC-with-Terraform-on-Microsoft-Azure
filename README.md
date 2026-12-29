@@ -31,7 +31,7 @@ This Standard Operating Procedure (SOP) transitions infrastructure provisioning 
 
 ---
 
-![Image.png](https://resv2.craft.do/user/full/f88276a6-83f0-afd7-6632-51c557b6945d/doc/CC77B295-B325-4E85-8CE4-5C4E2E33B2AF/C496BDFE-EBA3-4036-9382-91A96E2578E8_2/7K2sCyx35qtclm83yByExm6bTyiWyb6NtxZ06P3SmoQz/Image.png)
+![lab04-architecture.png]
 
 ### Target Network Topology & Data-Plane Scope (`East US`)
 
