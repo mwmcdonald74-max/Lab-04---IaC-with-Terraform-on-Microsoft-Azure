@@ -3,7 +3,7 @@
 
 ### Objective
 
-Lab 04: Infrastructure as Code with Terraform transitions infrastructure provisioning from imperative Azure Portal ClickOps to declarative Infrastructure as Code (IaC) using Terraform. By the end of the lab, we will have:
+Lab 04: Infrastructure as Code with Terraform shifts infrastructure provisioning from imperative Azure Portal clickOps to declarative Infrastructure as Code (IaC) with Terraform. By the end of the lab, we will have:
 
 1. Initialized a Terraform workspace in Azure Cloud Shell (Bash) pinned to the `hashicorp/azurerm` (`~> 3.0`) provider.
 2. Declaratively deployed a foundational Azure network topology: a **Resource Group**, **Virtual Network (VNet)**, and **Subnet**.
