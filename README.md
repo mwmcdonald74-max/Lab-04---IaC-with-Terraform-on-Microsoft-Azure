@@ -1,37 +1,19 @@
 # Lab 04 - Infrastructure as Code with Terraform on Microsoft Azure
 
-## Metadata & Scope
 
-| Field | Value |
+### Objective
 
-| :--- | :--- |
+Lab 04: Infrastructure as Code with Terraform transitions infrastructure provisioning from imperative Azure Portal ClickOps to declarative Infrastructure as Code (IaC) using Terraform. By the end of the lab, we will have:
 
-| **Document ID** | `SOP-AZ-TF-004` |
-
-| **Title** | Lab 04 — Infrastructure as Code (IaC) with Terraform on Microsoft Azure |
-
-| **Author & Owner** | Mathew McDonald |
-
-| **Target Environment** | Microsoft Azure Subscription (Sandbox / Training) — Region: `East US` |
-
-| **Execution Runtime** | Azure Cloud Shell (**Bash** mode) — Zero Local Installation Required |
-
-| **Risk / Impact Level** | **Low** — Isolated sandbox Resource Group (`rg-lab04-tf-<yourname>`); $0.00/mo control-plane networking resources |
-
-| **Last Updated** | 2026-12-28 |
-
-### Operational Scope
-
-This Standard Operating Procedure (SOP) transitions infrastructure provisioning from imperative Azure Portal ClickOps to declarative Infrastructure as Code (IaC) using HashiCorp Terraform. By executing this runbook end-to-end, an engineer will:
-
-1. Initialize a Terraform workspace in Azure Cloud Shell (Bash) pinned to the `hashicorp/azurerm` (`~> 3.0`) provider.
-2. Declaratively deploy a foundational Azure network topology: a **Resource Group**, **Virtual Network (VNet)**, and **Subnet**.
-3. Perform an idempotent, zero-disruption live environment change by adding a **Network Security Group (NSG)** without modifying existing resources.
-4. Deterministically decommission all provisioned resources with a single command while keeping Terraform state synchronized with Azure Resource Manager (ARM).
+1. Initialized a Terraform workspace in Azure Cloud Shell (Bash) pinned to the `hashicorp/azurerm` (`~> 3.0`) provider.
+2. Declaratively deployed a foundational Azure network topology: a **Resource Group**, **Virtual Network (VNet)**, and **Subnet**.
+3. Performed an idempotent, zero-disruption live environment change by adding a **Network Security Group (NSG)** without modifying existing resources.
+4. Deterministically decommissioned all provisioned resources with a single command while keeping Terraform state synchronized with Azure Resource Manager (ARM).
 
 ---
 
-![lab04-architecture.png]
+![Lab04 IaC Architecture](lab04-architecture.png)
+
 
 ### Target Network Topology & Data-Plane Scope (`East US`)
 
@@ -43,14 +25,6 @@ This Standard Operating Procedure (SOP) transitions infrastructure provisioning 
 > **Data-Plane Note:** In Phase 5, `nsg-web` is intentionally deployed as a standalone, **unassociated** resource to prove Terraform's incremental diff (`1 to add, 0 to change, 0 to destroy`). No traffic flowing through `snet-backend` is filtered by `nsg-web` until an `azurerm_subnet_network_security_group_association` resource binds them.
 
 ### Core Terraform Execution Model
-
-| Concept / Command | Operational Role | Execution Cadence |
-
-| :--- | :--- | :--- |
-
-| **Declarative HCL (`main.tf`)** | Declares *what* the target state must look like, not imperative click steps; Terraform derives execution order automatically. | Author before `plan` / `apply` |
-
-| **State File (`terraform.tfstate`)** | Terraform's authoritative record of Azure resource IDs, attributes, and dependency links. **Never delete, move, or hand-edit.** | Managed automatically by Terraform |
 
 | `terraform init` | Downloads required provider plugins (`.terraform/`) and locks versions (`.terraform.lock.hcl`). | Once per project (or when providers change) |
 
@@ -64,86 +38,15 @@ This Standard Operating Procedure (SOP) transitions infrastructure provisioning 
 
 ## Architectural Decision Record (The "Why")
 
-| ID | Decision | Rationale (Blast Radius, Cost & Operational Trade-Offs) |
-
-| :--- | :--- | :--- |
-
-| **ADR-01** | **Azure Cloud Shell (Bash)** over local workstation CLI or PowerShell | Eliminates local Terraform/Azure CLI installation drift, provides pre-authenticated ARM credentials, and persists `$HOME` across sessions via Azure Files. **Bash** is enforced because POSIX commands and quoting in this SOP fail or behave inconsistently under PowerShell. |
-
-| **ADR-02** | **Declarative Terraform HCL** over Azure Portal ClickOps | Portal clicks are imperative, non-repeatable, and prone to human error. HCL produces an auditable, versionable single source of truth that recreates identical topologies across subscriptions and regions. |
-
-| **ADR-03** | **Provider constraint `~> 3.0`** with mandatory `features {}` block | The pessimistic version operator `~> 3.0` permits non-breaking `3.x` minor/patch releases (`>= 3.0.0, < 4.0.0`) while blocking breaking `4.x` major upgrades (note: `azurerm 4.x` enforces an explicit `subscription_id` argument or `ARM_SUBSCRIPTION_ID`, whereas `3.x` inherits Cloud Shell's Azure CLI subscription automatically). The `features {}` block is required by the `azurerm` provider schema even when empty to activate default provider behaviors. |
-
-| **ADR-04** | **Dedicated per-operator Resource Group (`rg-lab04-tf-<yourname>`)** | Enforces a strict blast-radius boundary for every operator sharing a subscription, prevents `Resource Group already exists` collisions, and simplifies inventory verification and teardown auditing. |
-
-| **ADR-05** | **RFC 1918 CIDRs (`10.0.0.0/16` VNet, `10.0.1.0/24` Subnet)** | Allocates a scalable private address space supporting up to 256 `/24` subnets without re-IPing. Placing `snet-backend` at `10.0.1.0/24` reserves `10.0.0.0/24` for future gateway, firewall, or bastion tiers. |
-
-| **ADR-06** | **Standalone `azurerm_subnet` resource** over inline VNet `subnet {}` block | Follows HashiCorp's official guidance: standalone subnet resources prevent state overwrites and attribute conflicts when attaching NSGs, route tables, or additional subnets independently. |
-
-| **ADR-07** | **Implicit dependencies via attribute references** over explicit `depends_on` | Referencing `azurerm_resource_group.rg.name`, `azurerm_resource_group.rg.location`, and `azurerm_virtual_network.vnet.name` lets Terraform build an exact Directed Acyclic Graph (DAG) automatically while eliminating hardcoded duplicate strings and region-string drift. |
-
-| **ADR-08** | **Unassociated, empty `nsg-web` in Phase 5** | Isolates the incremental-change experiment (`Plan: 1 to add, 0 to change, 0 to destroy`) with zero risk of disrupting or recreating existing subnet resources. |
-
-| **ADR-09** | **Local `terraform.tfstate` in Cloud Shell** & $0.00 networking SKU cost | Resource Groups, VNets, Subnets, and NSGs carry **$0.00/month** Azure charges (only Cloud Shell's one-time persistent Azure Files share incurs pennies/month). Local state is intentionally scoped to a **single-operator ephemeral lab**; multi-engineer environments require remote state with locking (see [Production Readiness](#production-readiness--what-i-would-do-differently)). |
-
----
-
-## Strict Prerequisites & RBAC
-
-Confirm every requirement below before executing Phase 1.
-
-### 1. Azure IAM / RBAC Roles
-
-| Scope | Minimum Role | Required ARM Data/Control Actions |
-
-| :--- | :--- | :--- |
-
-| **Target Azure Subscription** | `Contributor` *(or `Owner`)* | `Microsoft.Resources/subscriptions/resourceGroups/read`, `write`, `delete`<br>`Microsoft.Network/virtualNetworks/read`, `write`, `delete`<br>`Microsoft.Network/virtualNetworks/subnets/read`, `write`, `delete`<br>`Microsoft.Network/networkSecurityGroups/read`, `write`, `delete` |
-
-| **Cloud Shell Storage (First-Time Setup Only)** | `Contributor` *(or `Storage Account Contributor`)* | `Microsoft.Storage/storageAccounts/write` and Azure Files share creation for first-time Cloud Shell initialization (~60 seconds). |
-
-> **Why:** Creating a Resource Group (`azurerm_resource_group`) occurs at the **Subscription** scope, not inside an existing RG. A resource-group-scoped Contributor role will fail with `AuthorizationFailed` during `terraform apply`.
-
-### 2. Runtime, Tooling & Curriculum Prerequisites
-
-| Prerequisite | Requirement / Version | Verification Method |
-
-| :--- | :--- | :--- |
-
-| **Azure Account & Subscription** | Active Azure subscription with Azure Portal access (`https://portal.azure.com`) | Sign in to Azure Portal |
-
-| **Curriculum Context** | Completed Week 4 Video Modules | Confirmed by operator |
-
-| **Shell Environment** | Azure Cloud Shell set to **Bash** (do **not** use PowerShell) | Top-left Cloud Shell dropdown shows `Bash` |
-
-| **Terraform CLI** | Pre-installed in Cloud Shell (`>= 1.3.0` recommended for `azurerm ~> 3.0`) | `terraform version` |
-
-| **Azure CLI (`az`)** | Pre-installed in Cloud Shell (`>= 2.50.0`) | `az version` & `az account show` |
-
-| **Terraform Provider** | `hashicorp/azurerm` constrained to `~> 3.0` | Downloaded automatically via `terraform init` |
-
-### 3. Network & Firewall Access Requirements
-
-- **Operator Workstation → Azure Portal / Cloud Shell:** Outbound HTTPS (`TCP/443`) and WebSockets (`WSS/443`) to `portal.azure.com`, `shell.azure.com`, and `login.microsoftonline.com`.
-- **Azure Cloud Shell Container → Public Endpoints:** Outbound HTTPS (`TCP/443`) to `registry.terraform.io` / `releases.hashicorp.com` (provider download) and `management.azure.com` (ARM API). *(Managed natively by Microsoft inside standard Cloud Shell unless deployed into a custom VNet-injected Cloud Shell.)*
-
-### 4. Lab Naming Conventions
-
-Replace `<yourname>` with your **lowercase first name**, using alphanumeric characters only — **no spaces, uppercase letters, or special characters** (e.g., `rg-lab04-tf-mathew` or `rg-lab04-tf-marcus`).
-
-| Azure Resource | Terraform Resource Address | Exact Name to Use | Configuration / Scope |
-
-| :--- | :--- | :--- | :--- |
-
-| **Resource Group** | `azurerm_resource_group.rg` | `rg-lab04-tf-<yourname>` | Location: `East US` |
-
-| **Virtual Network** | `azurerm_virtual_network.vnet` | `vnet-terraform` | Address Space: `10.0.0.0/16` |
-
-| **Subnet** | `azurerm_subnet.subnet` | `snet-backend` | Address Prefix: `10.0.1.0/24` |
-
-| **Network Security Group (Phase 5)** | `azurerm_network_security_group.nsg` | `nsg-web` | Default rules only (unassociated) |
-
-| **Region** | `azurerm_resource_group.rg.location` | `East US` | Propagated to all child resources |
+ADR-01 (Cloud Shell Bash): Pre-authenticated, zero local setup; avoids PowerShell mismatches.
+ADR-02 (HCL vs. ClickOps): Repeatable, auditable code over manual portal clicks.
+ADR-03 (~> 3.0 + features {}): Blocks breaking 4.x changes; satisfies required provider schema.
+ADR-04 (Per-user RG): Isolates blast radius and prevents naming collisions.
+ADR-05 (RFC 1918 CIDRs): 10.0.0.0/16 leaves room to grow; 10.0.0.0/24 stays free for gateways/firewalls.
+ADR-06 (Standalone subnet): Avoids state conflicts when attaching NSGs or routes later.
+ADR-07 (Implicit dependencies): Attribute references order builds automatically and prevent drift.
+ADR-08 (Empty nsg-web): Tests incremental adds safely without touching the subnet.
+ADR-09 (Local state, $0 networking): Fine for a solo ephemeral lab; teams need remote locked state.
 
 ---
 
