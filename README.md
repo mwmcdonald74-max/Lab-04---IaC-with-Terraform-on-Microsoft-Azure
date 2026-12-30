@@ -1,6 +1,9 @@
 # Lab 04 — Infrastructure as Code with Terraform
 
-Lab 04 in the 6-lab series **The Fundamentals of Cloud Computing with Azure**.
+## Lab 04 in the 6-lab series **The Fundamentals of Cloud Computing with Azure**.
+
+### Lab 04 Video Walkthrough
+https://www.loom.com/share/634d99f35cc34cfa8c9d8a21411767ca
 
 ---
 
