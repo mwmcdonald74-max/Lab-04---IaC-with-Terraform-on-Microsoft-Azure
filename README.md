@@ -1,6 +1,6 @@
 # Lab 04 - Infrastructure as Code with Terraform on Microsoft Azure
 
-## Loom Video
+## Lab Video: IaC with Terraform on Microsoft Azure
 https://www.loom.com/share/634d99f35cc34cfa8c9d8a21411767ca
 
 ### Objective
